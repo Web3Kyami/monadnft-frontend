@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <title>MonadNFT Mint Demo</title>
+  <script src="https://cdn.jsdelivr.net/npm/ethers@5.7.2/dist/ethers.umd.min.js"></script>
+  <style>
+    body { font-family: Arial, sans-serif; background: #f5f5f5; color: #333; padding: 20px; }
+    .container { max-width: 600px; margin: auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.1); }
+    button { padding: 10px 15px; margin-top: 10px; cursor: pointer; background: #0066ff; color: white; border: none; border-radius: 4px; }
+    input { width: 100%; padding: 8px; margin-top: 5px; margin-bottom: 15px; border: 1px solid #ccc; border-radius: 4px; }
+    h1, h2 { text-align: center; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>MonadNFT Mint Demo</h1>
+    <button onclick="connectWallet()">Connect Wallet</button>
+    <p id="walletAddress"></p>
+
+    <h2>Mint an NFT</h2>
+    <input type="text" id="recipient" placeholder="Recipient address">
+    <input type="text" id="tokenURI" placeholder="IPFS URI (e.g. ipfs://CID)">
+    <button onclick="mintNFT()">Mint NFT</button>
+
+    <p id="status"></p>
+  </div>
+
+  <script>
+    const CONTRACT_ADDRESS = "0xd2f1211bb2b2985b2275237be13bce417354d797";
+    const CONTRACT_ABI = [
+      "function mintNFT(address recipient, string memory tokenURI) public returns (uint256)"
+    ];
+
+    let provider, signer, contract;
+
+    async function connectWallet() {
+      if (window.ethereum) {
+        provider = new ethers.providers.Web3Provider(window.ethereum);
+        await provider.send("eth_requestAccounts", []);
+        signer = provider.getSigner();
+        const address = await signer.getAddress();
+        document.getElementById("walletAddress").innerText = "Connected: " + address;
+        contract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, signer);
+      } else {
+        alert("Please install MetaMask!");
+      }
+    }
+
+    async function mintNFT() {
+      const recipient = document.getElementById("recipient").value;
+      const tokenURI = document.getElementById("tokenURI").value;
+
+      if (!recipient || !tokenURI) {
+        alert("Please enter both recipient address and IPFS URI");
+        return;
+      }
+
+      try {
+        document.getElementById("status").innerText = "Sending transaction...";
+        const tx = await contract.mintNFT(recipient, tokenURI);
+        await tx.wait();
+        document.getElementById("status").innerText = "NFT Minted! TX Hash: " + tx.hash;
+      } catch (error) {
+        console.error(error);
+        document.getElementById("status").innerText = "Error: " + error.message;
+      }
+    }
+  </script>
+</body>
+</html>
